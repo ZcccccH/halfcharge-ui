@@ -1,26 +1,50 @@
-# 从选定小样到项目
+# 从选定小样到项目实现
 
-在 `DESIGN.md` 写明代表场景、用户动作、需要立即反馈的状态以及选中方向的理由。记录布局和组件共识，并注明键盘、无障碍字号、错误与空态怎样处理。实现过程中回到同一组内容对照。
+在 `DESIGN.md` 写明代表场景、用户动作、需要立即反馈的状态以及选中方向的理由。记录布局和组件共识，并注明键盘、无障碍字号、错误与空态怎样处理。实现过程中始终对照同一组真实内容。
 
-## 语义配色
+## 完整跨端 Design Tokens
 
-在项目里建立 `tokens.json`，包含 `light`、`dark` 两个对象。每个对象写入以下六个 #RRGGBB 色值。
+在项目里建立 `tokens.json`，必填 `light` 颜色；**`dark` 为可选项**，仅当用户明确选用深色模式时成对补充；可按需补充 `spacing`、`radius`、`typography`、`motion`。
 
-| 角色 | 用途 |
-| --- | --- |
-| `background` | 页面背景 |
-| `foreground` | 正文 |
-| `surface` | 内容容器背景 |
-| `surfaceText` | 内容容器正文 |
-| `accent` | 主操作背景 |
-| `accentText` | 主操作文字 |
+### 颜色角色
 
-运行 `python3 tools/colors.py <tokens.json> <输出目录>`。工具以 WCAG 的相对亮度算法检查三组文字与背景，在两个主题下都达到 4.5:1 后输出以下文件。
+必填 `light`（启用深色模式时 `dark` 必须声明完全一致的 `#RRGGBB` 角色集合）：
 
-- **Web**。加载 `halfcharge.css`，用 `var(--hc-background)` 等变量。默认跟随系统主题，手动切换时在根元素设置 `data-theme="light"` 或 `data-theme="dark"`。
-- **SwiftUI（iOS）**。将 `HalfChargeColors.swift` 加入 App target，按语义引用 `HalfChargeColors.background` 等角色，系统切换明暗时会更新。
-- **Jetpack Compose**。把 `HalfChargeColors.kt` 纳入 app module，命令可用 `--android-package` 指定已有包名。用 `isSystemInDarkTheme()` 或项目当前主题状态选择 `HalfChargeColors.dark` 或 `HalfChargeColors.light`。
+| 角色 | 必填 | 用途 |
+| --- | --- | --- |
+| `background` / `foreground` | 是 | 页面背景 / 正文（强制 >= 4.5:1） |
+| `surface` / `surfaceText` | 是 | 容器背景 / 容器正文（强制 >= 4.5:1） |
+| `accent` / `accentText` | 是 | 主操作背景 / 主操作文字（强制 >= 4.5:1） |
+| `muted` / `mutedText` | 可选 | 次级底色 / 弱化辅助文字（配对出现时强制 >= 4.5:1） |
+| `border` | 可选 | 分割线与细边框 |
+| `danger` / `dangerText` | 可选 | 危险/错误操作底色与文字（配对出现时强制 >= 4.5:1） |
+| `success` / `warning` | 可选 | 成功与提醒语义色 |
 
-## 原生核对
+### 尺寸、排版与动效（可选）
 
-以茶计时为例，先对照空闲、冲泡中和完成三种截图，再走一遍开始、切后台、回来查看、重置。计时以真实截止时刻推导剩余值，状态文字在按钮旁反馈。检查大字号时按钮是否还能操作，并按平台的返回和焦点行为核对。Android 在连接真机后验收。
+- `spacing`：如 `xs`、`sm`、`md`、`lg`、`xl`（整数 px）
+- `radius`：如 `sm`、`md`、`lg`、`pill`（整数 px）
+- `typography`：`fontSans`、`fontMono` 与 `scale`（每项包含 `size`、`lineHeight`、`weight`）
+- `motion`：如 `fast`、`normal`、`slow`（整数 ms）
+
+### 生成跨端产物
+
+```sh
+python3 tools/colors.py <tokens.json> <输出目录> [--android-package com.example.design]
+```
+
+校验全部对比度通过后，工具会输出四份可直接接入项目的产物：
+
+- **Web (`halfcharge.css`)**：提供 `--hc-*` CSS 变量（若包含 `dark` 主题，自动随系统切换并支持 `data-theme="light"` / `"dark"`）。
+- **Web / React / Expo (`halfcharge-tokens.ts`)**：强类型 TypeScript 常量对象，便于在 React、Expo 或 Tailwind 配置里直接引用。
+- **SwiftUI (`HalfChargeColors.swift`)**：提供 `HalfChargeColors`（含 `dark` 时自动随系统明暗自适应）及 `HalfChargeTokens`（`Spacing` / `Radius` / `Typography` / `Motion`）。
+- **Jetpack Compose (`HalfChargeColors.kt`)**：提供 `HalfChargeColors.light`（含 `dark` 时同步输出 `HalfChargeColors.dark`）及 `HalfChargeTokens`（`Dp` / `TextStyle` / `Motion`）。
+
+## 自动截图与原生核对
+
+1. **Web / H5 自动多视口截图**：
+   ```sh
+   python3 tools/capture.py <页面URL或本地HTML> <输出目录> [--themes light,dark] [--full-page]
+   ```
+   只需 Python 3 与本机 Chrome / Chromium / Edge，即可一次性生成桌面（1440×900）与手机（390×844）的 `@2x` 截图和 `gallery.html` 总览页（启用深色模式时加 `--themes light,dark` 同步输出明暗 4 张图），对照 [界面评审清单](review.md) 检查溢出、对比度与层次。
+2. **原生端核对**：以实际业务状态（例如「一盏茶」的空闲、冲泡中、完成三态）为准，完整走通交互、切后台恢复、系统大字号、iOS 安全区和 Android 返回键行为；Android 连真机验收。

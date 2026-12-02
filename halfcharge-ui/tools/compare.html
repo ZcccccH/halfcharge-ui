@@ -5,51 +5,393 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HalfCharge UI</title>
 <style>
-:root { color-scheme: light; font-family: system-ui, sans-serif; color: #252a23; background: #f4f4ee; }
+:root {
+  color-scheme: light;
+  --canvas: #eeede8;
+  --surface: #ffffff;
+  --ink: #141416;
+  --muted: #5c5c63;
+  --line: rgba(20, 20, 22, 0.10);
+  --line-strong: rgba(20, 20, 22, 0.18);
+  --accent: #141416;
+  --on-accent: #ffffff;
+  --shadow-device: 0 0 0 1px rgba(20, 20, 22, 0.09), 0 20px 46px -12px rgba(20, 20, 22, 0.14);
+  --shadow-selected: 0 0 0 2.5px #141416, 0 24px 52px -12px rgba(20, 20, 22, 0.20);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 1480px; margin: auto; padding: clamp(16px, 4vw, 58px); }
-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
-h1 { margin: 0; font-size: clamp(29px, 5vw, 64px); letter-spacing: -.045em; }
+main { max-width: 1360px; margin: 0 auto; padding: clamp(22px, 3vw, 40px) clamp(16px, 2.8vw, 36px) 52px; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-bottom: 20px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.title-group { display: grid; gap: 6px; }
+.brand {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.brand-mark { display: block; flex: none; color: var(--ink); }
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
 h2, p { margin: 0; }
-.brand { margin-bottom: 8px; color: #536746; font-size: 14px; font-weight: 700; }
-.ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
-.idea { overflow: hidden; border: 1px solid #d5d8cc; background: #fff; border-radius: 14px; display: grid; grid-template-rows: 1fr auto; }
-.info { display: grid; gap: 8px; padding: 18px; }
-.info h2 { font-size: 21px; }
-.info p { color: #4d5647; line-height: 1.55; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-button { border: 1px solid #a3ac9a; border-radius: 7px; background: #fff; color: #273425; padding: 8px 13px; font: inherit; cursor: pointer; }
-button[aria-pressed="true"] { background: #29452d; color: #fff; border-color: #29452d; }
-button:focus-visible, a:focus-visible { outline: 3px solid #577442; outline-offset: 3px; }
-iframe { display: block; border: 0; border-top: 1px solid #d5d8cc; width: 100%; height: 540px; background: #fff; }
-#choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-#choice a { color: #254f36; font-weight: 650; }
-#choice a[hidden] { display: none; }
-dialog { margin: auto; padding: 0; border: 1px solid #a3ac9a; border-radius: 14px; width: min(calc(100% - 24px), 1120px); max-height: 95dvh; }
-dialog::backdrop { background: #182019ad; }
-.dialog-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; gap: 8px; }
-dialog iframe { height: min(75dvh, 800px); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.segment {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.06);
+  gap: 2px;
+}
+.segment button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 29px;
+}
+.segment button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(20, 20, 22, 0.10);
+}
+#choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#choice a, #copy-choice {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+#copy-choice {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+#choice a[hidden], #copy-choice[hidden] { display: none; }
+#tabs {
+  display: none;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+#tabs button {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.ideas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 390px));
+  justify-content: space-between;
+  column-gap: 22px;
+  row-gap: 14px;
+}
+body[data-mode="desktop"] #tabs {
+  display: flex;
+  max-width: 640px;
+}
+body[data-mode="desktop"] .ideas {
+  display: block;
+}
+body[data-mode="desktop"] .idea:not(.is-active) {
+  display: none;
+}
+.idea {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+body[data-mode="desktop"] .idea {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 14px;
+}
+.info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+  padding: 0 2px;
+}
+.meta { display: grid; gap: 3px; min-width: 0; }
+.info h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }
+.info p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.moment {
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 0.88;
+  line-height: 1.45;
+}
+.actions { display: flex; flex: none; gap: 6px; align-items: center; }
+button {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  padding: 5px 12px;
+  min-height: 30px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s ease, border-color 0.16s ease;
+}
+button:hover { background: var(--surface); border-color: rgba(20, 20, 22, 0.34); }
+button:active { transform: scale(0.97); }
+button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.frame-wrap {
+  width: 390px;
+  max-width: 100%;
+  height: 844px;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow-device);
+  transition: box-shadow 0.2s ease;
+}
+.idea.is-chosen .frame-wrap {
+  box-shadow: var(--shadow-selected);
+}
+body[data-mode="desktop"] .frame-wrap {
+  width: 100%;
+  height: min(78dvh, 800px);
+  border-radius: 18px;
+}
+iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; }
+dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+  width: min(calc(100% - 28px), 436px);
+  max-height: 94dvh;
+  overflow: hidden;
+}
+body[data-mode="desktop"] dialog { width: min(calc(100% - 32px), 1180px); }
+dialog::backdrop { background: rgba(20, 20, 22, 0.44); backdrop-filter: blur(6px); }
+.dialog-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.dialog-bar h2 { font-size: 15px; font-weight: 650; }
+.dialog-body {
+  background: var(--canvas);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+.dialog-body iframe {
+  width: 390px;
+  max-width: 100%;
+  height: min(80dvh, 844px);
+  border-radius: 28px;
+  box-shadow: var(--shadow-device);
+}
+body[data-mode="desktop"] .dialog-body iframe {
+  width: 100%;
+  height: min(80dvh, 820px);
+  border-radius: 14px;
+}
+@media (max-width: 1240px) {
+  .ideas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+}
+@media (max-width: 980px) {
+  #tabs { display: flex; }
+  .ideas { display: block; }
+  .idea { display: grid; grid-template-rows: auto auto; gap: 12px; }
+  .idea:not(.is-active) { display: none; }
+}
+@media (max-width: 520px) {
+  main { padding: 16px 12px 32px; }
+  .frame-wrap { width: 100%; height: min(82dvh, 844px); border-radius: 24px; }
+}
 </style>
 </head>
-<body>
+<body data-mode="mobile">
 <main>
 <header>
-  <div><p class="brand">HalfCharge UI</p><h1 id="project"></h1></div>
-  <div id="choice"><p id="status" role="status">请选择方向</p><a id="download" download="halfcharge-choice.json" hidden>下载选择记录</a></div>
+  <div class="title-group">
+    <p class="brand"><svg class="brand-mark" width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x="0.75" y="0.75" width="18" height="10.5" rx="3" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="3" height="6" rx="0.9" fill="currentColor"/><rect x="7" y="3" width="3" height="6" rx="0.9" fill="currentColor"/><rect x="11" y="3" width="3" height="6" rx="0.9" fill="currentColor" fill-opacity="0.18"/><rect x="15" y="3" width="1.6" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18"/><rect x="19.6" y="3.8" width="1.8" height="4.4" rx="0.9" fill="currentColor"/></svg>HalfCharge UI</p>
+    <h1 id="project"></h1>
+  </div>
+  <div class="toolbar">
+    <div class="segment" role="group" aria-label="预览比例">
+      <button type="button" data-mode-btn="mobile" aria-pressed="true">手机 390px</button>
+      <button type="button" data-mode-btn="desktop" aria-pressed="false">桌面宽屏</button>
+    </div>
+    <div id="choice">
+      <p id="status" role="status">三版并排实测 · 点击「选这版」定稿</p>
+      <button type="button" id="copy-choice" hidden>复制选择</button>
+      <a id="download" download="halfcharge-choice.json" hidden>下载 JSON</a>
+    </div>
+  </div>
 </header>
+<nav id="tabs" aria-label="切换候选"></nav>
 <section class="ideas" id="ideas" aria-label="候选界面"></section>
 </main>
 <dialog id="preview" aria-labelledby="preview-name">
-  <div class="dialog-bar"><h2 id="preview-name"></h2><button id="close-preview">关闭预览</button></div>
+  <div class="dialog-bar">
+    <h2 id="preview-name"></h2>
+    <button type="button" id="close-preview">关闭</button>
+  </div>
+  <div class="dialog-body" id="dialog-body"></div>
 </dialog>
 <script type="application/json" id="manifest">{{IDEAS}}</script>
 <script>
 const data = JSON.parse(document.querySelector('#manifest').textContent);
 const ideaList = document.querySelector('#ideas');
+const tabs = document.querySelector('#tabs');
 const dialog = document.querySelector('#preview');
+const dialogBody = document.querySelector('#dialog-body');
+const copyBtn = document.querySelector('#copy-choice');
 const download = document.querySelector('#download');
 let choiceUrl;
+let selectedChoice = null;
+let previewIdea = null;
+const frameSources = new WeakMap();
+const inlineFrames = new Map();
+const ideaStores = new Map();
+const storageMessage = 'halfcharge:local-storage';
+
+function storageKey(idea) {
+  return 'halfcharge:' + JSON.stringify([location.pathname, data.title, idea.id]);
+}
+
+function storeFor(idea) {
+  if (!ideaStores.has(idea.id)) {
+    ideaStores.set(idea.id, { entries: new Map(), revision: 0, canPersist: true });
+  }
+  const store = ideaStores.get(idea.id);
+  if (store.canPersist) {
+    try {
+      store.entries = new Map(JSON.parse(localStorage.getItem(storageKey(idea)) || '[]'));
+    } catch {
+      store.canPersist = false;
+    }
+  }
+  return store;
+}
+
+// Runs before candidate scripts, inside the isolated srcdoc.
+function installCandidateStorage(initialEntries, messageType) {
+  const entries = new Map(initialEntries);
+  function update(action, key, value) {
+    parent.postMessage({ type: messageType, action, key, value }, '*');
+  }
+  Object.defineProperty(window, 'localStorage', {
+    value: {
+      get length() { return entries.size; },
+      key(index) { return [...entries.keys()][index] ?? null; },
+      getItem(key) { return entries.get(String(key)) ?? null; },
+      setItem(key, value) {
+        key = String(key);
+        value = String(value);
+        if (entries.get(key) === value) return;
+        entries.set(key, value);
+        update('set', key, value);
+      },
+      removeItem(key) {
+        key = String(key);
+        if (entries.delete(key)) update('remove', key);
+      },
+      clear() {
+        if (!entries.size) return;
+        entries.clear();
+        update('clear');
+      },
+    },
+  });
+}
+
+window.addEventListener('message', event => {
+  const source = event.source && frameSources.get(event.source);
+  const change = event.data;
+  if (!source || change?.type !== storageMessage) return;
+  const { idea, enlarged } = source;
+  const store = storeFor(idea);
+  if (change.action === 'set' && typeof change.key === 'string' && typeof change.value === 'string') {
+    store.entries.set(change.key, change.value);
+  } else if (change.action === 'remove' && typeof change.key === 'string') {
+    store.entries.delete(change.key);
+  } else if (change.action === 'clear') {
+    store.entries.clear();
+  } else {
+    return;
+  }
+  store.revision++;
+  source.revision = store.revision;
+  if (store.canPersist) {
+    try {
+      localStorage.setItem(storageKey(idea), JSON.stringify([...store.entries]));
+    } catch {
+      store.canPersist = false;
+    }
+  }
+  if (enlarged && !dialog.open) refreshInline(idea);
+});
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -61,49 +403,149 @@ function node(tag, text, className) {
 function frame(idea) {
   const element = node('iframe');
   element.title = idea.name;
-  element.setAttribute('sandbox', 'allow-scripts');
-  element.srcdoc = idea.html;
+  element.setAttribute('sandbox', 'allow-scripts allow-forms');
   return element;
 }
 
+function mountFrame(element, idea, enlarged = false) {
+  const store = storeFor(idea);
+  frameSources.set(element.contentWindow, { idea, enlarged, revision: store.revision });
+  // A saved note can contain markup. Keep it inside the bootstrap script's data.
+  const args = JSON.stringify([[...store.entries], storageMessage]).replace(/</g, '\\u003c');
+  const bootstrap = '<script>(' + installCandidateStorage.toString() + ')(...' + args + ')<\/script>';
+  const header = /<head(?:\s[^>]*)?>/i;
+  if (header.test(idea.html)) {
+    element.srcdoc = idea.html.replace(header, tag => tag + bootstrap);
+  } else {
+    element.srcdoc = idea.html.replace(/^(?:<!doctype[^>]*>)?/i, tag => tag + bootstrap);
+  }
+}
+
+function refreshInline(idea) {
+  const element = inlineFrames.get(idea.id);
+  const source = frameSources.get(element.contentWindow);
+  if (source.revision !== storeFor(idea).revision) mountFrame(element, idea);
+}
+
+function setMode(mode) {
+  const normalized = mode === 'desktop' ? 'desktop' : 'mobile';
+  document.body.dataset.mode = normalized;
+  for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.modeBtn === normalized));
+  }
+}
+
+function activateTab(id) {
+  for (const card of ideaList.querySelectorAll('.idea')) {
+    card.classList.toggle('is-active', card.dataset.cardId === id);
+  }
+  for (const tab of tabs.querySelectorAll('button')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.tabId === id));
+  }
+}
+
 function select(idea) {
+  for (const card of ideaList.querySelectorAll('.idea')) {
+    card.classList.toggle('is-chosen', card.dataset.cardId === idea.id);
+  }
   for (const button of ideaList.querySelectorAll('[data-idea]')) {
     const isSelected = button.dataset.idea === idea.id;
     button.setAttribute('aria-pressed', String(isSelected));
+    button.textContent = isSelected ? '✓ 已选' : '选这版';
   }
   document.querySelector('#status').textContent = '已选择 ' + idea.name;
   if (choiceUrl) URL.revokeObjectURL(choiceUrl);
   const choice = { project: data.title, id: idea.id, name: idea.name, approach: idea.approach };
+  selectedChoice = choice;
   choiceUrl = URL.createObjectURL(new Blob([JSON.stringify(choice, null, 2) + '\n'], { type: 'application/json' }));
   download.href = choiceUrl;
   download.hidden = false;
+  copyBtn.textContent = '复制选择';
+  copyBtn.hidden = false;
 }
+
+async function copySelection() {
+  if (!selectedChoice) return;
+  const text = `我选 ${selectedChoice.name}（id: ${selectedChoice.id}），继续按这个方向定稿。`;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  copyBtn.textContent = '已复制';
+  setTimeout(() => { copyBtn.textContent = '复制选择'; }, 1600);
+}
+copyBtn.addEventListener('click', copySelection);
 
 document.querySelector('#project').textContent = data.title;
 document.title = data.title + ' · HalfCharge UI';
+setMode(data.viewport || 'mobile');
 
-for (const idea of data.ideas) {
-  const article = node('article', '', 'idea');
+for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+  btn.addEventListener('click', () => setMode(btn.dataset.modeBtn));
+}
+
+data.ideas.forEach((idea, index) => {
+  const tab = node('button', idea.name);
+  tab.type = 'button';
+  tab.dataset.tabId = idea.id;
+  tab.setAttribute('aria-pressed', String(index === 0));
+  tab.addEventListener('click', () => activateTab(idea.id));
+  tabs.append(tab);
+
+  const article = node('article', '', 'idea' + (index === 0 ? ' is-active' : ''));
+  article.dataset.cardId = idea.id;
   const info = node('div', '', 'info');
+  const meta = node('div', '', 'meta');
   const actions = node('div', '', 'actions');
-  const open = node('button', '展开预览');
+  const open = node('button', '放大');
+  open.type = 'button';
   const choose = node('button', '选这版');
+  choose.type = 'button';
   choose.dataset.idea = idea.id;
   choose.setAttribute('aria-pressed', 'false');
   choose.setAttribute('aria-label', '选择' + idea.name);
   open.addEventListener('click', () => {
+    if (previewIdea) refreshInline(previewIdea);
+    previewIdea = idea;
     document.querySelector('#preview-name').textContent = idea.name;
-    dialog.append(frame(idea));
+    const enlarged = frame(idea);
+    dialogBody.replaceChildren(enlarged);
+    mountFrame(enlarged, idea, true);
     dialog.showModal();
   });
   choose.addEventListener('click', () => select(idea));
   actions.append(open, choose);
-  info.append(node('h2', idea.name), node('p', idea.approach), actions);
-  article.append(info, frame(idea));
+  meta.append(node('h2', idea.name), node('p', idea.approach));
+  if (idea.moment) meta.append(node('p', '触感：' + idea.moment, 'moment'));
+  info.append(meta, actions);
+
+  const stage = node('div', '', 'stage');
+  const wrap = node('div', '', 'frame-wrap');
+  const embedded = frame(idea);
+  wrap.append(embedded);
+  stage.append(wrap);
+
+  article.append(info, stage);
   ideaList.append(article);
-}
+  inlineFrames.set(idea.id, embedded);
+  mountFrame(embedded, idea);
+});
+
 document.querySelector('#close-preview').addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => dialog.querySelector('iframe')?.remove());
+dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  dialogBody.replaceChildren();
+  if (previewIdea) refreshInline(previewIdea);
+  previewIdea = null;
+});
 </script>
 </body>
 </html>

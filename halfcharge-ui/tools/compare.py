@@ -38,13 +38,20 @@ def read_ideas(manifest):
         if relative.is_absolute() or root not in candidate.parents or candidate.suffix.lower() != ".html":
             raise ValueError(f"候选必须是清单目录内的 HTML 文件：{relative}")
         body = get_text(candidate.read_text(encoding="utf-8"), str(relative))
-        ideas.append({
+        moment = entry.get("moment")
+        item = {
             "id": candidate_id,
             "name": get_text(entry.get("name"), f"第 {index} 版 name"),
             "approach": get_text(entry.get("approach"), f"第 {index} 版 approach"),
             "html": body,
-        })
-    return {"title": title, "ideas": ideas}
+        }
+        if isinstance(moment, str) and moment.strip():
+            item["moment"] = moment.strip()
+        ideas.append(item)
+    viewport = raw.get("viewport")
+    if viewport not in ("mobile", "desktop"):
+        viewport = "mobile"
+    return {"title": title, "viewport": viewport, "ideas": ideas}
 
 
 def main():
@@ -59,8 +66,8 @@ def main():
         # JSON stays intact inside the script element, including HTML that contains script tags.
         payload = json.dumps(data).replace("<", r"\u003c")
         output = TEMPLATE.read_text(encoding="utf-8").replace("{{IDEAS}}", payload, 1)
-        with args.output.open("x", encoding="utf-8") as stream:
-            stream.write(output)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output, encoding="utf-8")
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     print(args.output)
