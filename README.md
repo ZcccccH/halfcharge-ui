@@ -5,6 +5,8 @@
 > **作者 · 半格电**
 >
 > 我在抖音和小红书都叫「半格电」，分享 AI 界面设计、工具实测，以及怎么把想法做成能用的 App。想看这个 Skill 的实测和后续更新，可以搜「半格电」。
+>
+> [小红书主页](https://www.xiaohongshu.com/user/profile/6535e8ab0000000006006dae) · [抖音主页](https://www.douyin.com/user/MS4wLjABAAAAgLbcqmQQt_06v-mfZrnHLx2p0rDtCBbcFpjRkfxI7BJes_q610yoMvfxz-vbShZo)
 
 ## 先看「读光」
 
