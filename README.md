@@ -2,9 +2,13 @@
 
 给 AI 编程助手用的界面设计 Skill。把同一个真实任务做成三版可操作的界面，试过再选。选定方向后，把设计决策和 Design Tokens 带到现有项目里。
 
+> **作者 · 半格电**
+>
+> 我在抖音和小红书都叫「半格电」，分享 AI 界面设计、工具实测，以及怎么把想法做成能用的 App。想看这个 Skill 的实测和后续更新，可以搜「半格电」。
+
 ## 先看「读光」
 
-「读光」是一个 390 × 844 的个人阅读 App 原型。四套运行围绕同一个任务展开：看看今天读了多少、把书签记到实际读到那一页、翻看或新增书摘。每套都有三版，分别从进度操作、选书和回读切入。
+「读光」是一个 390 × 844 的个人阅读 App 原型，主要用来查看今日进度、记下读到的页码、翻看和新增书摘。下面是四套使用 Skill 的结果，以及一套 GPT‑6.2 Sol 未使用 Skill 的直出结果。
 
 ### GPT‑6.2 Astra · 页码手账 / 桌上藏书 / 书摘日刊
 
@@ -22,6 +26,12 @@
 
 [下载 Sol 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-gpt-6-2-sol.html)
 
+### GPT‑6.2 Sol 未使用 Skill · 日晒纸页 / 夜读仪表 / 林间书架
+
+这组三版分别突出继续阅读、七日阅读趋势和封面选书。可以与上面的同模型结果并排看首页的信息顺序、推进页码的入口和书摘所占的位置。两次运行的初始数据和生成过程有差异，图中差别只代表这两次结果。
+
+![GPT‑6.2 Sol 未使用 Skill 直出的读光三版首屏](examples/duguang/screenshots/gpt-6-2-sol-no-skill.jpg)
+
 ### DeepSeek V4.1 Flash · 夜航台 / 纸上展台 / 读光周刊
 
 可以拖动页码滑轨、用立体书封旁的书签定位，或在刊页里直接记下页码。这里展示的是修复正文贴边和底栏截字后的版本。
@@ -38,7 +48,7 @@
 
 [下载 Gemini 4 Carbon 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-gemini-4-carbon.html)
 
-截图来自各套候选页面，统一用 Chrome 按 390 × 844 截取。四套 Demo 用当前打包器组装，各自保留原候选页面。初始数据、宿主、接手和修整情况有差异，这些图片适合看设计取舍，无法据此给模型排名。
+截图来自各套候选页面，每个手机画面按 390 × 844 截取。四份可下载的 Demo 用当前打包器组装，各自保留原候选页面。初始数据、宿主、接手和修整情况有差异，这些图片适合看设计取舍，无法据此给模型排名。
 
 ## 设计思路
 
@@ -56,7 +66,7 @@
 | [`compare.py`](halfcharge-ui/tools/compare.py) | 读取 `ideas.json` 与候选 HTML，生成可离线操作的对比页 |
 | [`capture.py`](halfcharge-ui/tools/capture.py) | 调用本机 Chrome、Chromium 或 Edge，生成首屏、灰度、详情图和布局检查结果 |
 | [`colors.py`](halfcharge-ui/tools/colors.py) | 校验语义配色对比度并生成 CSS、TypeScript、SwiftUI 和 Jetpack Compose Tokens |
-| [`examples/duguang/`](examples/duguang/) | 读光的 Astra 候选源文件、清单和四套效果图 |
+| [`examples/duguang/`](examples/duguang/) | 读光的 Astra 候选源文件、清单、四套使用 Skill 的效果图和一套无 Skill 直出图 |
 
 ## 安装和试用
 
