@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吧台</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { margin: auto; min-height: 100vh; }
+h1, h2, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#remaining { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.teas { display: flex; flex-wrap: wrap; gap: 6px; }
+.tryout { display: flex; align-items: center; gap: 6px; font-size: 12px; width: max-content; max-width: 100%; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+:root { color-scheme: dark; color: #e6f0f0; background: #182b33; font-family: system-ui,sans-serif; }
+main { width: min(100%,660px); padding: 18px; display: grid; gap: 20px; align-content: start; }
+header { display:flex; justify-content:space-between; align-items:center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #50707b; }
+h1 { font-size: 29px; font-weight: 620; }
+h2 { font-size: 13px; font-weight: 580; color: #c3d2d9; margin-bottom: 12px; }
+.board { display:grid; grid-template-columns: minmax(80px,.65fr) minmax(0,1.35fr); gap: 10px; }
+.teas { display: grid; }
+button { background: #213b46; border: 1px solid #50707b; color: inherit; padding: 8px 6px; border-radius: 3px; }
+.teas button { text-align:left; }
+.teas [aria-pressed=true] { color: #182b33; background: #d4e5a5; border-color: #d4e5a5; }
+.readout { background:#213b46; min-height: 230px; padding: 12px; border: 1px solid #50707b; display:grid; align-content: space-between; gap: 14px; }
+#detail { font-size: 13px; }
+#remaining { font: 500 clamp(27px,10vw,64px)/1 ui-monospace,monospace; letter-spacing: -.08em; color:#d4e5a5; }
+#status { margin-top: 6px; font-size: 13px; }
+#start { background:#d4e5a5; border-color:#d4e5a5; color:#182b33; font-weight: 650; }
+#start:disabled { opacity: .65; cursor: default; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>吧台</h1>
+<label class="tryout"><input type="checkbox" id="tryout">5 秒试跑</label>
+</header>
+<div class="board">
+  <section class="inventory"><h2>茶单</h2>
+<div class="teas" aria-label="选择茶品" role="group">
+  <button type="button" data-tea="green" aria-pressed="true">茉莉绿</button>
+  <button type="button" data-tea="oolong" aria-pressed="false">桂花乌龙</button>
+  <button type="button" data-tea="black" aria-pressed="false">祁门红</button>
+</div>
+</section>
+  <section class="readout" aria-label="计时操作"><p id="detail">茉莉绿 · 80°C</p>
+<div class="clock"><output id="remaining" aria-label="剩余时间">01:30</output><p id="status" role="status">准备冲泡</p></div>
+
+<div class="actions"><button type="button" id="start">开始计时</button><button type="button" id="reset" hidden>重置</button></div>
+</section>
+</div>
+</main>
+<script>
+const tea = {
+  green: { label: '茉莉绿', temperature: '80°C', duration: 90 },
+  oolong: { label: '桂花乌龙', temperature: '90°C', duration: 120 },
+  black: { label: '祁门红', temperature: '95°C', duration: 150 }
+};
+const countdown = document.getElementById('remaining');
+const status = document.getElementById('status');
+const choice = document.getElementById('tryout');
+const start = document.getElementById('start');
+const reset = document.getElementById('reset');
+const teaButtons = [...document.querySelectorAll('[data-tea]')];
+let selected = 'green';
+let deadline = 0;
+let interval;
+
+function duration() {
+  return choice.checked ? 5 : tea[selected].duration;
+}
+
+function paint(seconds) {
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const remaining = String(seconds % 60).padStart(2, '0');
+  countdown.textContent = minutes + ':' + remaining;
+}
+
+function stop() {
+  clearInterval(interval);
+  deadline = 0;
+}
+
+function restore() {
+  stop();
+  start.disabled = false;
+  start.textContent = '开始计时';
+  reset.hidden = true;
+  status.textContent = '准备冲泡';
+  paint(duration());
+}
+
+function tick() {
+  if (!deadline) return;
+  const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  paint(remaining);
+  if (remaining === 0) {
+    stop();
+    status.textContent = '冲泡完成';
+    start.textContent = '再泡一次';
+    start.disabled = false;
+  }
+}
+
+start.addEventListener('click', () => {
+  const seconds = duration();
+  deadline = Date.now() + seconds * 1000;
+  start.disabled = true;
+  reset.hidden = false;
+  status.textContent = '冲泡中';
+  paint(seconds);
+  interval = setInterval(tick, 125);
+  reset.focus();
+});
+reset.addEventListener('click', () => { restore(); start.focus(); });
+choice.addEventListener('change', restore);
+for (const button of teaButtons) {
+  button.addEventListener('click', () => {
+    selected = button.dataset.tea;
+    for (const item of teaButtons) item.setAttribute('aria-pressed', String(item === button));
+    const current = tea[selected];
+    document.getElementById('detail').textContent = current.label + ' · ' + current.temperature;
+    restore();
+  });
+}
+document.addEventListener('visibilitychange', tick);
+</script>
+</body>
+</html>

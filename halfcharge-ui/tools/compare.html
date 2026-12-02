@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HalfCharge UI</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #252a23; background: #f4f4ee; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1480px; margin: auto; padding: clamp(16px, 4vw, 58px); }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+h1 { margin: 0; font-size: clamp(29px, 5vw, 64px); letter-spacing: -.045em; }
+h2, p { margin: 0; }
+.brand { margin-bottom: 8px; color: #536746; font-size: 14px; font-weight: 700; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.idea { overflow: hidden; border: 1px solid #d5d8cc; background: #fff; border-radius: 14px; display: grid; grid-template-rows: 1fr auto; }
+.info { display: grid; gap: 8px; padding: 18px; }
+.info h2 { font-size: 21px; }
+.info p { color: #4d5647; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { border: 1px solid #a3ac9a; border-radius: 7px; background: #fff; color: #273425; padding: 8px 13px; font: inherit; cursor: pointer; }
+button[aria-pressed="true"] { background: #29452d; color: #fff; border-color: #29452d; }
+button:focus-visible, a:focus-visible { outline: 3px solid #577442; outline-offset: 3px; }
+iframe { display: block; border: 0; border-top: 1px solid #d5d8cc; width: 100%; height: 540px; background: #fff; }
+#choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+#choice a { color: #254f36; font-weight: 650; }
+#choice a[hidden] { display: none; }
+dialog { margin: auto; padding: 0; border: 1px solid #a3ac9a; border-radius: 14px; width: min(calc(100% - 24px), 1120px); max-height: 95dvh; }
+dialog::backdrop { background: #182019ad; }
+.dialog-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; gap: 8px; }
+dialog iframe { height: min(75dvh, 800px); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><p class="brand">HalfCharge UI</p><h1 id="project"></h1></div>
+  <div id="choice"><p id="status" role="status">请选择方向</p><a id="download" download="halfcharge-choice.json" hidden>下载选择记录</a></div>
+</header>
+<section class="ideas" id="ideas" aria-label="候选界面"></section>
+</main>
+<dialog id="preview" aria-labelledby="preview-name">
+  <div class="dialog-bar"><h2 id="preview-name"></h2><button id="close-preview">关闭预览</button></div>
+</dialog>
+<script type="application/json" id="manifest">{{IDEAS}}</script>
+<script>
+const data = JSON.parse(document.querySelector('#manifest').textContent);
+const ideaList = document.querySelector('#ideas');
+const dialog = document.querySelector('#preview');
+const download = document.querySelector('#download');
+let choiceUrl;
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function frame(idea) {
+  const element = node('iframe');
+  element.title = idea.name;
+  element.setAttribute('sandbox', 'allow-scripts');
+  element.srcdoc = idea.html;
+  return element;
+}
+
+function select(idea) {
+  for (const button of ideaList.querySelectorAll('[data-idea]')) {
+    const isSelected = button.dataset.idea === idea.id;
+    button.setAttribute('aria-pressed', String(isSelected));
+  }
+  document.querySelector('#status').textContent = '已选择 ' + idea.name;
+  if (choiceUrl) URL.revokeObjectURL(choiceUrl);
+  const choice = { project: data.title, id: idea.id, name: idea.name, approach: idea.approach };
+  choiceUrl = URL.createObjectURL(new Blob([JSON.stringify(choice, null, 2) + '\n'], { type: 'application/json' }));
+  download.href = choiceUrl;
+  download.hidden = false;
+}
+
+document.querySelector('#project').textContent = data.title;
+document.title = data.title + ' · HalfCharge UI';
+
+for (const idea of data.ideas) {
+  const article = node('article', '', 'idea');
+  const info = node('div', '', 'info');
+  const actions = node('div', '', 'actions');
+  const open = node('button', '展开预览');
+  const choose = node('button', '选这版');
+  choose.dataset.idea = idea.id;
+  choose.setAttribute('aria-pressed', 'false');
+  choose.setAttribute('aria-label', '选择' + idea.name);
+  open.addEventListener('click', () => {
+    document.querySelector('#preview-name').textContent = idea.name;
+    dialog.append(frame(idea));
+    dialog.showModal();
+  });
+  choose.addEventListener('click', () => select(idea));
+  actions.append(open, choose);
+  info.append(node('h2', idea.name), node('p', idea.approach), actions);
+  article.append(info, frame(idea));
+  ideaList.append(article);
+}
+document.querySelector('#close-preview').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => dialog.querySelector('iframe')?.remove());
+</script>
+</body>
+</html>

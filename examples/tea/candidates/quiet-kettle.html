@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>炉边</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { margin: auto; min-height: 100vh; }
+h1, h2, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#remaining { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.teas { display: flex; flex-wrap: wrap; gap: 6px; }
+.tryout { display: flex; align-items: center; gap: 6px; font-size: 12px; width: max-content; max-width: 100%; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+:root { color-scheme: light; color: #203b30; background: #edf1e8; font-family: system-ui,sans-serif; }
+main { width: min(100%,520px); padding: 20px; display: grid; gap: 14px; align-content: center; }
+header { text-align:center; }
+h1 { font: 500 34px/1.15 Georgia,serif; }
+#detail { font-size: 13px; margin-top: 5px; }
+.dial { position: relative; display: grid; place-items: center; justify-self: center; width: min(100%,224px); aspect-ratio: 1; text-align: center; }
+.rings { position: absolute; inset: 0; border: 1px solid #a6b8a9; border-radius: 50%; box-shadow: inset 0 0 0 12px #edf1e8, inset 0 0 0 13px #a6b8a9; }
+.clock { position: relative; }
+#remaining { font: 64px/.95 Georgia,serif; letter-spacing: -.06em; }
+#status { margin-top: 10px; font-size: 14px; }
+.brew { display: grid; place-items: center; gap: 10px; }
+button { background: transparent; border: 1px solid #90a998; color: inherit; border-radius: 25px; padding: 7px 10px; }
+#start { background: #285644; color: #fff; border-color: #285644; padding: 9px 20px; }
+#start:disabled { opacity: .64; cursor: default; }
+.teas { justify-content: center; }
+.teas [aria-pressed=true] { background: #d1e4d6; border-color: #476755; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>炉边</h1><p id="detail">茉莉绿 · 80°C</p></header>
+<section class="dial" aria-label="计时"><div class="rings" aria-hidden="true"></div>
+<div class="clock"><output id="remaining" aria-label="剩余时间">01:30</output><p id="status" role="status">准备冲泡</p></div>
+</section>
+<div class="brew">
+<div class="actions"><button type="button" id="start">开始计时</button><button type="button" id="reset" hidden>重置</button></div>
+
+<label class="tryout"><input type="checkbox" id="tryout">5 秒试跑</label>
+</div>
+<footer>
+<div class="teas" aria-label="选择茶品" role="group">
+  <button type="button" data-tea="green" aria-pressed="true">茉莉绿</button>
+  <button type="button" data-tea="oolong" aria-pressed="false">桂花乌龙</button>
+  <button type="button" data-tea="black" aria-pressed="false">祁门红</button>
+</div>
+</footer>
+</main>
+<script>
+const tea = {
+  green: { label: '茉莉绿', temperature: '80°C', duration: 90 },
+  oolong: { label: '桂花乌龙', temperature: '90°C', duration: 120 },
+  black: { label: '祁门红', temperature: '95°C', duration: 150 }
+};
+const countdown = document.getElementById('remaining');
+const status = document.getElementById('status');
+const choice = document.getElementById('tryout');
+const start = document.getElementById('start');
+const reset = document.getElementById('reset');
+const teaButtons = [...document.querySelectorAll('[data-tea]')];
+let selected = 'green';
+let deadline = 0;
+let interval;
+
+function duration() {
+  return choice.checked ? 5 : tea[selected].duration;
+}
+
+function paint(seconds) {
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const remaining = String(seconds % 60).padStart(2, '0');
+  countdown.textContent = minutes + ':' + remaining;
+}
+
+function stop() {
+  clearInterval(interval);
+  deadline = 0;
+}
+
+function restore() {
+  stop();
+  start.disabled = false;
+  start.textContent = '开始计时';
+  reset.hidden = true;
+  status.textContent = '准备冲泡';
+  paint(duration());
+}
+
+function tick() {
+  if (!deadline) return;
+  const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  paint(remaining);
+  if (remaining === 0) {
+    stop();
+    status.textContent = '冲泡完成';
+    start.textContent = '再泡一次';
+    start.disabled = false;
+  }
+}
+
+start.addEventListener('click', () => {
+  const seconds = duration();
+  deadline = Date.now() + seconds * 1000;
+  start.disabled = true;
+  reset.hidden = false;
+  status.textContent = '冲泡中';
+  paint(seconds);
+  interval = setInterval(tick, 125);
+  reset.focus();
+});
+reset.addEventListener('click', () => { restore(); start.focus(); });
+choice.addEventListener('change', restore);
+for (const button of teaButtons) {
+  button.addEventListener('click', () => {
+    selected = button.dataset.tea;
+    for (const item of teaButtons) item.setAttribute('aria-pressed', String(item === button));
+    const current = tea[selected];
+    document.getElementById('detail').textContent = current.label + ' · ' + current.temperature;
+    restore();
+  });
+}
+document.addEventListener('visibilitychange', tick);
+</script>
+</body>
+</html>

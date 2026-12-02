@@ -1,0 +1,8 @@
+{
+  "title": "一盏茶 · 冲泡计时",
+  "ideas": [
+    {"id": "quiet-kettle", "name": "炉边", "approach": "把计时放在正中央，泡茶时远远看一眼就能读到剩余时间。", "file": "candidates/quiet-kettle.html"},
+    {"id": "tea-ticket", "name": "茶笺", "approach": "先选一张茶笺，再按水温与时间准备，适合还在熟悉不同茶的人。", "file": "candidates/tea-ticket.html"},
+    {"id": "counter", "name": "吧台", "approach": "把选茶和计时放在同一张操作台上，适合连续切换、快速开始。", "file": "candidates/counter.html"}
+  ]
+}
