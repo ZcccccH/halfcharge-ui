@@ -1,44 +1,76 @@
 # HalfCharge UI · 半格电 UI
 
-独立开源的 AI 界面设计与工程落地 Skill。不靠静态效果图画饼——先把同一个真实任务做成三版能点的小样，亲自试过再选方向；定稿后用一份完整的跨端 Design Tokens 连接 Web、TypeScript、SwiftUI 和 Jetpack Compose，并内置存量改版、六维界面评审与多视口明暗自动截图验收。
+给 AI 编程助手用的界面设计 Skill。把同一个真实任务做成三版可操作的界面，试过再选。选定方向后，把设计决策和 Design Tokens 带到现有项目里。
 
-所有脚本仅依赖 **Python 3 标准库**（自动截图直接通过 CDP 调用本机 Chrome / Chromium / Edge，零 npm / pip 依赖）。
+## 先看「读光」
 
-## 核心能力
+「读光」是一个 390 × 844 的个人阅读 App 原型。四套运行围绕同一个任务展开：看看今天读了多少、把书签记到实际读到那一页、翻看或新增书摘。每套都有三版，分别从进度操作、选书和回读切入。
 
-1. **三版可操作并排小样 (`tools/compare.py`)**：把多个独立 HTML 原型打包成单文件离线对比页，在支持本地存储的浏览器里按版本保留操作记录，支持放大预览并导出选择记录。
-2. **完整跨端 Design Tokens (`tools/colors.py`)**：内置 WCAG 4.5:1 对比度强制校验，从一份 `tokens.json`（明暗语义色 + 间距 + 圆角 + 字阶 + 动效）一次生成 `halfcharge.css`、`halfcharge-tokens.ts`、`HalfChargeColors.swift` 与 `HalfChargeColors.kt`。
-3. **自动多视口截图验收 (`tools/capture.py`)**：支持桌面（1440×900）、手机（390×844）和三版彩色、灰度及详情对比截图。已启用深色主题的页面可额外截图。
-4. **存量改版与六维评审指南**：包含 [存量改版指南](halfcharge-ui/guides/redesign.md) 和 [最终离线对比页验收](halfcharge-ui/guides/review.md#最终离线对比页验收)。最后一次 CSS 修改后，直接打开最终 HTML 逐版验证边距、滚动末尾和底部按钮。
+### GPT‑6.2 Astra · 页码手账 / 桌上藏书 / 书摘日刊
 
-## 快速试用
+直接记下目标页，从实体书封换书，或从一条笔记开始回读。第三版把书摘放在今日进度前面，内容顺序随使用场景变化。
 
-复制 `halfcharge-ui/` 到你的 Agent Skill 目录，在新对话里说：
-- 新产品探索：「用 HalfCharge UI 给这个 App 做三版可操作小样，我来挑」
-- 存量改版：「用 HalfCharge UI 先做现状 vs 改版对比，再分阶段重构这个页面」
-- 界面评审：「用 HalfCharge UI 截桌面/手机明暗图并按清单评审这个页面」
+![GPT‑6.2 Astra 的读光三版首屏](examples/duguang/screenshots/gpt-6-2-astra.jpg)
 
-可从 [最新 Release](https://github.com/ZcccccH/halfcharge-ui/releases/latest) 下载「一盏茶」离线对比页，或用仓库示例运行工具：
+[下载 Astra 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-gpt-6-2-astra.html)
+
+### GPT‑6.2 Sol · 页码主控 / 桌上书架 / 阅读刊页
+
+第一版在深色主卡内同时呈现今日目标与页码。第二版用大书封串起选书和进度，第三版用刊头、书目和底部记页区组织信息。
+
+![GPT‑6.2 Sol 的读光三版首屏](examples/duguang/screenshots/gpt-6-2-sol.jpg)
+
+[下载 Sol 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-gpt-6-2-sol.html)
+
+### DeepSeek Harness · 夜航台 / 纸上展台 / 读光周刊
+
+可以拖动页码滑轨、用立体书封旁的书签定位，或在刊页里直接记下页码。这里展示的是修复正文贴边和底栏截字后的版本。
+
+![DeepSeek Harness 的读光三版首屏](examples/duguang/screenshots/deepseek.jpg)
+
+[下载 DeepSeek 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-deepseek.html)
+
+### Gemini 4 Carbon · 游标主控舱 / 纸本藏书阁 / 读书手记刊
+
+主控版更突出滑尺，藏书阁把立体书封和信笺书摘摆在一起。第三版在生成中途由主 Agent 接手完成。模型名沿用这次运行的记录。
+
+![标记为 Gemini 4 Carbon 的读光三版首屏](examples/duguang/screenshots/gemini-4-carbon.jpg)
+
+[下载 Gemini 4 Carbon 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-gemini-4-carbon.html)
+
+截图来自各套候选页面，统一用 Chrome 按 390 × 844 截取。四套 Demo 用当前打包器组装，各自保留原候选页面。初始数据、宿主、接手和修整情况有差异，这些图片适合看设计取舍，无法据此给模型排名。
+
+## 设计思路
+
+1. **先把任务说清楚。** 以读光为例，从第 184 页读到第 203 页，应能直接记到 203 页。保存后，今天读了多少和当前书签位置一起更新，书摘仍能从首屏快速找到。
+2. **每版给一个不同的使用理由。** 合上书就想记页，打开首页应马上看到输入。几本书轮读，先找手上这本书更顺。想重读笔记，书摘就应排在进度前。比较时先遮住方案名，再看首屏内容能不能支撑这个选择。
+3. **最后一次样式改完再验收。** 先看彩色、灰度和详情截图，再打开最终打包的 HTML 实际操作。逐版看正文边距、滚动末尾和底部按钮，并核对放大、返回、刷新后的数据。
+4. **定稿后再进工程。** 用 `DESIGN.md` 记录选中的布局、操作和状态，再把颜色、字体、间距、圆角与动效导出到现有项目。
+
+## 仓库结构
+
+| 路径 | 用途 |
+| --- | --- |
+| [`halfcharge-ui/SKILL.md`](halfcharge-ui/SKILL.md) | Agent 的入口，负责从设计探索走到验收和实现 |
+| [`halfcharge-ui/guides/`](halfcharge-ui/guides/) | 品牌、质感、交互评审、存量改版和跨端实现指南 |
+| [`compare.py`](halfcharge-ui/tools/compare.py) | 读取 `ideas.json` 与候选 HTML，生成可离线操作的对比页 |
+| [`capture.py`](halfcharge-ui/tools/capture.py) | 调用本机 Chrome、Chromium 或 Edge，生成首屏、灰度、详情图和布局检查结果 |
+| [`colors.py`](halfcharge-ui/tools/colors.py) | 校验语义配色对比度并生成 CSS、TypeScript、SwiftUI 和 Jetpack Compose Tokens |
+| [`examples/duguang/`](examples/duguang/) | 读光的 Astra 候选源文件、清单和四套效果图 |
+
+## 安装和试用
+
+复制仓库里的 `halfcharge-ui/` 到 Codex、DeepSeek Harness 或 Antigravity 的 Skill 目录。在新会话里可以这样用。
+
+> 用 halfcharge-ui 给这个 App 做三版可操作的首屏。三版完成同一个任务，告诉我各自在什么情境下更适合，再把最后的离线 HTML 给我试。
+
+也可以在仓库根目录直接运行下面两条命令。打包只用 Python 3 标准库，截图还需要本机浏览器。
 
 ```sh
-# 1. 生成三版可操作并排对比页
-python3 halfcharge-ui/tools/compare.py examples/tea/ideas.json tea-compare.html
-
-# 2. 校验对比度并生成 Web / TS / SwiftUI / Compose 完整跨端 Tokens
-python3 halfcharge-ui/tools/colors.py examples/tea/tokens.json tea-tokens
-
-# 3. 自动截取桌面/手机 × 明暗四张验收截图与总览页
-python3 halfcharge-ui/tools/capture.py examples/tea/candidates/tea-ticket.html tea-shots --themes light,dark
+python3 halfcharge-ui/tools/compare.py examples/duguang/ideas.json duguang-compare.html
+python3 halfcharge-ui/tools/capture.py examples/duguang/ideas.json duguang-shots --viewports mobile
 ```
 
-## 文档导航
+在普通浏览器中双击离线 HTML 即可体验。刷新保留记录依赖浏览器允许本地存储。DeepSeek Harness 的右侧文件预览可以试点界面，保存记录时从外部浏览器打开。
 
-- [Skill 入口](halfcharge-ui/SKILL.md)
-- [跨端实现与 Tokens 指南](halfcharge-ui/guides/implementation.md)
-- [存量项目改版指南](halfcharge-ui/guides/redesign.md)
-- [界面与交互评审清单](halfcharge-ui/guides/review.md)
-- [「一盏茶」案例设计说明](examples/tea/DESIGN.md)
-
-## 开源协议
-
-全部代码、指南与示例均为独立创作，按 [MIT 许可证](LICENSE) 发布。
+本项目采用 [MIT 许可证](LICENSE)。

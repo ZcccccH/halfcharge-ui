@@ -1,0 +1,27 @@
+{
+  "title": "读光",
+  "viewport": "mobile",
+  "ideas": [
+    {
+      "id": "index",
+      "name": "01 · 页码手账",
+      "approach": "合上书时，直接记下读到的那一页。",
+      "moment": "页码与今日目标一起更新。",
+      "file": "candidates/index.html"
+    },
+    {
+      "id": "gallery",
+      "name": "02 · 桌上藏书",
+      "approach": "几本书交替读时，从封面找到手上这一本。",
+      "moment": "换一本书，接着翻它的进度和书摘。",
+      "file": "candidates/gallery.html"
+    },
+    {
+      "id": "journal",
+      "name": "03 · 书摘日刊",
+      "approach": "想回味读过的内容时，先从一则书摘读起。",
+      "moment": "重读笔记时也能顺手记下页码。",
+      "file": "candidates/journal.html"
+    }
+  ]
+}
