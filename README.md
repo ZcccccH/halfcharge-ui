@@ -22,13 +22,13 @@
 
 [下载 Sol 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-gpt-6-2-sol.html)
 
-### DeepSeek Harness · 夜航台 / 纸上展台 / 读光周刊
+### DeepSeek V4.1 Flash · 夜航台 / 纸上展台 / 读光周刊
 
 可以拖动页码滑轨、用立体书封旁的书签定位，或在刊页里直接记下页码。这里展示的是修复正文贴边和底栏截字后的版本。
 
-![DeepSeek Harness 的读光三版首屏](examples/duguang/screenshots/deepseek.jpg)
+![DeepSeek V4.1 Flash 的读光三版首屏](examples/duguang/screenshots/deepseek.jpg)
 
-[下载 DeepSeek 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-deepseek.html)
+[下载 DeepSeek V4.1 Flash 离线 Demo](https://github.com/ZcccccH/halfcharge-ui/releases/download/v0.2.1/duguang-deepseek.html)
 
 ### Gemini 4 Carbon · 游标主控舱 / 纸本藏书阁 / 读书手记刊
 
