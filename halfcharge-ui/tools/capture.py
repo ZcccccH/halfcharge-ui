@@ -35,13 +35,152 @@ BROWSER_CANDIDATES = (
     "msedge",
 )
 
-DIAGNOSTICS_JS = r"""(() => {
+DIAGNOSTICS_JS = r"""(async () => {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const overflowX = Math.max(0, Math.round(document.documentElement.scrollWidth - vw));
-  const brokenImages = Array.from(document.querySelectorAll('img')).filter(
-    img => !img.complete || img.naturalWidth === 0
-  ).length;
+  function isOnScreen(el) {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh
+      && !['hidden', 'collapse'].includes(getComputedStyle(el).visibility);
+  }
+  const brokenImages = [...document.images].filter(img => {
+    if (!img.currentSrc && !img.hasAttribute('src') && !img.hasAttribute('srcset') && !img.closest('picture')) return false;
+    return img.naturalWidth === 0 && (img.complete || isOnScreen(img));
+  }).length;
+  const core = 'main, [role="main"], [data-core], [data-hero], .hero, #hero, main section, main article, main figure, main > div, h1';
+  const dimmedCore = [];
+  const dimmedElements = new Set();
+  for (const el of document.querySelectorAll(core)) {
+    if (!isOnScreen(el) || dimmedElements.has(el)) continue;
+    let opacity = 1;
+    for (let parent = el; parent; parent = parent.parentElement) opacity *= Number(getComputedStyle(parent).opacity);
+    if (opacity >= 0.9 || [...dimmedElements].some(parent => parent.contains(el))) continue;
+    dimmedElements.add(el);
+    dimmedCore.push({element: el.id ? '#' + el.id : el.tagName.toLowerCase(), opacity: Number(opacity.toFixed(3))});
+  }
+  const backgrounds = new Set();
+  for (const el of document.querySelectorAll('body, body *')) {
+    if (!isOnScreen(el)) continue;
+    for (const match of getComputedStyle(el).backgroundImage.matchAll(/url\(["']?(.*?)["']?\)/g)) {
+      backgrounds.add(match[1]);
+    }
+  }
+  const brokenBackgrounds = (await Promise.all([...backgrounds].map(async url => {
+    const image = new Image();
+    image.src = url;
+    try {
+      await Promise.race([image.decode(), new Promise((_, reject) => setTimeout(reject, 1500))]);
+      return 0;
+    } catch { return 1; }
+  }))).reduce((a, b) => a + b, 0);
+  const comparison = !!document.querySelector('#ideas') && !!document.querySelector('script#manifest');
+  const hasBatteryBrand = document.querySelectorAll('header .brand > svg.brand-mark rect').length === 6 &&
+    document.querySelector('header .brand')?.textContent.trim() === 'HalfCharge UI';
+  const comparisonFrames = comparison ? [...document.querySelectorAll('iframe')].filter(isOnScreen).map(frame => frame.name) : [];
+  const detailPattern = /详情|专题|档案|图版|detail|read view/i;
+  const topBars = [...document.querySelectorAll('header, [role="banner"], [data-topbar]')];
+  const visibleDetails = [...document.querySelectorAll('dialog[open], [role="dialog"], [data-detail-view]')].filter(el => {
+    if (!isOnScreen(el) || (comparison && el.id === 'preview')) return false;
+    const labelId = el.getAttribute('aria-labelledby');
+    const heading = (labelId && document.getElementById(labelId)) || el.querySelector('h1, h2, [role="heading"]');
+    const label = [el.id, el.getAttribute('aria-label'), heading?.textContent].join(' ');
+    return el.hasAttribute('data-detail-view') || detailPattern.test(label);
+  });
+  const insetDetails = [];
+  const obscuredTopBars = [];
+  for (const detail of visibleDetails) {
+    const rect = detail.getBoundingClientRect();
+    const desktopModal = detail.matches('dialog, [role="dialog"]') &&
+      Math.min(rect.left, vw - rect.right, rect.top, vh - rect.bottom) > 10;
+    const narrowInset = vw <= 768 && (Math.max(rect.left, vw - rect.right, rect.top) > 4 || rect.bottom < vh - 4);
+    const label = detail.id || detail.tagName.toLowerCase();
+    if (desktopModal || narrowInset) insetDetails.push(label);
+    if (vw > 768) continue;
+    for (const bar of topBars) {
+      if (detail.contains(bar) || bar.contains(detail) || !isOnScreen(bar)) continue;
+      const br = bar.getBoundingClientRect();
+      if (br.top > Math.min(128, vh * 0.18) || br.width < vw * 0.5) continue;
+      if (br.top < rect.top - 4 || br.left < rect.left - 4 || br.right > rect.right + 4) {
+        obscuredTopBars.push(bar.id || bar.tagName.toLowerCase());
+      }
+    }
+  }
+
+  const legacyNoteForms = [];
+  const underlineNoteFields = [];
+  function borderAtLeast(style, side, width = 1) {
+    return parseFloat(style['border' + side + 'Width']) >= width &&
+      !['none', 'hidden'].includes(style['border' + side + 'Style']);
+  }
+  for (const field of document.querySelectorAll('textarea, input:not([type]), input[type="text"], [contenteditable="true"]')) {
+    if (!isOnScreen(field)) continue;
+    const area = field.closest('[data-note-editor], [data-note], form');
+    if (!area) continue;
+    const labels = [...(field.labels || [])].map(label => label.textContent).join(' ');
+    const noteContext = [labels, field.getAttribute('placeholder'), field.id, field.name, field.getAttribute('aria-label'), area.id].join(' ');
+    if (!area.matches('[data-note-editor], [data-note]') && !/笔记|手记|边注|批注|快记|观察|note|annotation/i.test(noteContext)) continue;
+    const label = field.id || field.name || field.tagName.toLowerCase();
+    const style = getComputedStyle(field);
+    const otherSides = ['Top', 'Right', 'Left'];
+    for (let surface = field; surface && area.contains(surface); surface = surface.parentElement) {
+      const surfaceStyle = getComputedStyle(surface);
+      if (surface !== field && surface.querySelectorAll('textarea, input:not([type]), input[type="text"], [contenteditable="true"]').length !== 1) break;
+      if (borderAtLeast(surfaceStyle, 'Bottom') && !otherSides.some(side => borderAtLeast(surfaceStyle, side))) {
+        underlineNoteFields.push(label);
+        break;
+      }
+      if (parseFloat(surfaceStyle.borderRadius) >= 8 && surfaceStyle.backgroundColor !== 'rgba(0, 0, 0, 0)') break;
+    }
+    const boxed = field.matches('textarea') &&
+      ['Top', 'Right', 'Bottom', 'Left'].every(side => borderAtLeast(style, side));
+    if (!boxed) continue;
+    const input = field.getBoundingClientRect();
+    const separateSave = [...area.querySelectorAll('button, input[type="submit"], [role="button"]')].some(button => {
+      if (!isOnScreen(button)) return false;
+      const label = button.getAttribute('aria-label') || button.value || button.textContent.trim();
+      if (button.type !== 'submit' && !/保存|提交|save|submit/i.test(label)) return false;
+      const rect = button.getBoundingClientRect();
+      return rect.top >= input.bottom - 2 && rect.width >= 64 && rect.height >= 30;
+    });
+    if (separateSave) legacyNoteForms.push(field.id || field.name || 'textarea');
+  }
+  function identify(el) {
+    return el.id || (el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' ').slice(0, 38) || el.tagName.toLowerCase();
+  }
+  const visibleRules = [...document.querySelectorAll('hr')].filter(isOnScreen).length;
+  const excessiveRules = visibleRules >= 3 ? [visibleRules + ' 条 <hr>'] : [];
+  const heavySectionLabels = [...document.querySelectorAll('[data-section-label], section h2, section h3')].filter(el => {
+    if (!isOnScreen(el)) return false;
+    const st = getComputedStyle(el);
+    const primaryFont = st.fontFamily.split(',')[0];
+    return parseFloat(st.fontSize) >= 24 && parseFloat(st.fontWeight) >= 700 &&
+      !/Songti|serif(?!-)|宋体|Times|Georgia|Garamond|Mincho/i.test(primaryFont.replace(/sans-serif/ig, 'sans'));
+  }).map(identify);
+  const nakedActionLinks = [...document.querySelectorAll('a[href]')].filter(el => {
+    const label = el.textContent.trim();
+    if (!isOnScreen(el) || !label || el.closest('p, blockquote, figcaption') && !el.matches('[data-action], [role="button"]')) return false;
+    if (!el.matches('[data-action], [role="button"], nav a') &&
+        !/^(查看|打开|前往|冲煮参数|返回档案|开始|继续|编辑|下载|更多|view |open |see |edit |download)/i.test(label)) return false;
+    const st = getComputedStyle(el);
+    return st.textDecorationLine.includes('underline') && st.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+      st.backgroundImage === 'none' && !['Top', 'Right', 'Bottom', 'Left'].some(side => borderAtLeast(st, side)) &&
+      !el.querySelector('svg, img, [aria-hidden="true"]') && !/[→›»↗]/.test(label);
+  }).map(identify);
+  const duplicateNoteTriggers = [...document.querySelectorAll('[data-note-trigger]')].filter(isOnScreen);
+  const repeatedNoteEntries = duplicateNoteTriggers.filter((el, i) =>
+    duplicateNoteTriggers.slice(0, i).some(other => other.getAttribute('data-note-trigger') === el.getAttribute('data-note-trigger'))
+  ).map(identify);
+  const internalImageCaptions = [];
+  const debugText = /生成示意/;
+  if (debugText.test(document.body.innerText)) {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (debugText.test(node.nodeValue) && isOnScreen(node.parentElement)) internalImageCaptions.push(node.nodeValue.trim().slice(0, 38));
+    }
+  }
+
   const externalArrowInPage = Array.from(document.querySelectorAll('a, button, [role="button"]')).filter(el => {
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
@@ -121,20 +260,6 @@ DIAGNOSTICS_JS = r"""(() => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && st.resize !== 'none';
   }).length;
-  let canvasSaturation = 0;
-  try {
-    const bgStr = getComputedStyle(document.body).backgroundColor || getComputedStyle(document.documentElement).backgroundColor || '';
-    const m = bgStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-    if (m) {
-      const r = Number(m[1]) / 255, g = Number(m[2]) / 255, b = Number(m[3]) / 255;
-      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
-      const d = mx - mn;
-      if (l > 0.75 && d >= 8 / 255) {
-        const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-        canvasSaturation = Math.round(s * 100);
-      }
-    }
-  } catch (e) {}
   let bottomClippedAtEnd = 0;
   if (bottomBars.length > 0 && document.body) {
     const prevY = window.scrollY;
@@ -175,7 +300,7 @@ DIAGNOSTICS_JS = r"""(() => {
       }
     }
   }
-  return { overflowX, brokenImages, externalArrowInPage, bottomVoidRatio, hasBottomBar: bottomBars.length > 0, waistGapPx, bottomClippedAtEnd, resizableTextareas, canvasSaturation };
+  return { overflowX, brokenImages, externalArrowInPage, bottomVoidRatio, hasBottomBar: bottomBars.length > 0, waistGapPx, bottomClippedAtEnd, resizableTextareas, dimmedCore, brokenBackgrounds, comparison, hasBatteryBrand, comparisonFrames, insetDetails, obscuredTopBars, legacyNoteForms, underlineNoteFields, excessiveRules, heavySectionLabels, nakedActionLinks, repeatedNoteEntries, internalImageCaptions };
 })()"""
 
 
@@ -232,11 +357,13 @@ def read_ideas_manifest(manifest_path: Path) -> dict:
     for index, entry in enumerate(entries, start=1):
         if not isinstance(entry, dict):
             raise ValueError(f"第 {index} 版需要是对象")
-        cid = str(entry.get("id", "")).strip()
+        raw_id = entry.get("id")
+        cid = raw_id.strip() if isinstance(raw_id, str) else ""
         if not ID_RE.fullmatch(cid) or cid in used:
             raise ValueError(f"候选 id 无效或重复：{cid}")
         used.add(cid)
-        name = str(entry.get("name", "")).strip()
+        raw_name = entry.get("name")
+        name = raw_name.strip() if isinstance(raw_name, str) else ""
         if not name:
             raise ValueError(f"第 {index} 版缺少 name")
         rel = Path(str(entry.get("file", "")).strip())
@@ -375,12 +502,14 @@ class CdpClient:
             if fin:
                 return json.loads(fragments.decode("utf-8"))
 
-    def call(self, method: str, params: dict | None = None) -> dict:
+    def call(self, method: str, params: dict | None = None, session_id: str | None = None) -> dict:
         msg_id = self._next_id
         self._next_id += 1
         req = {"id": msg_id, "method": method}
         if params is not None:
             req["params"] = params
+        if session_id is not None:
+            req["sessionId"] = session_id
         self._send_text(json.dumps(req))
         while True:
             msg = self._recv_message()
@@ -424,29 +553,112 @@ def wait_for_page_ws(port: int, timeout: float = 15.0) -> str:
     raise RuntimeError("等待 Chrome DevTools 接口超时")
 
 
-def run_diagnostics(client: CdpClient) -> dict:
-    res = client.call("Runtime.evaluate", {"expression": DIAGNOSTICS_JS, "returnByValue": True})
+def evaluate_diagnostics(client: CdpClient, context_id=None, session_id=None) -> dict:
+    params = {"expression": DIAGNOSTICS_JS, "returnByValue": True, "awaitPromise": True}
+    if context_id is not None:
+        params["contextId"] = context_id
+    res = client.call("Runtime.evaluate", params, session_id=session_id)
     value = res.get("result", {}).get("value")
     if not isinstance(value, dict):
-        return {"overflowX": 0, "brokenImages": 0, "externalArrowInPage": 0, "bottomVoidRatio": 0.0, "resizableTextareas": 0, "warnings": []}
-    warnings = []
+        raise RuntimeError("浏览器未返回首屏体检结果")
+    return value
+
+
+def comparison_frame_targets(client: CdpClient) -> list[tuple[str, str, bool]]:
+    tree = client.call("Page.getFrameTree")["frameTree"]
+    candidates = [(item["frame"]["id"], False) for item in tree.get("childFrames", [])
+                  if item["frame"]["url"] == "about:srcdoc"]
+    root_id = tree["frame"]["id"]
+    # Sandboxed srcdoc can render in a separate process. Read its target via CDP
+    # while leaving the candidate under the same opaque-origin sandbox.
+    candidates.extend(
+        (item["targetId"], True) for item in client.call("Target.getTargets")["targetInfos"]
+        if item["type"] == "iframe" and item.get("parentFrameId") == root_id and item["url"] == "about:srcdoc"
+    )
+    result = []
+    for frame_id, separate_process in candidates:
+        owner = client.call("DOM.getFrameOwner", {"frameId": frame_id})["backendNodeId"]
+        attributes = client.call("DOM.describeNode", {"backendNodeId": owner})["node"].get("attributes", [])
+        name = dict(zip(attributes[::2], attributes[1::2])).get("name", "")
+        result.append((name, frame_id, separate_process))
+    return result
+
+
+DETAIL_WARNINGS = {
+    "insetDetails": "P1 二级详情未贴边全屏或使用居中小弹窗",
+    "obscuredTopBars": "P1 窄屏详情露出旧顶栏，形成双顶栏",
+    "legacyNoteForms": "P1 笔记区使用四边硬框 textarea 与独立大保存按钮",
+    "underlineNoteFields": "P1 记录输入区使用单下划线",
+    "excessiveRules": "P1 同屏出现成排分隔线",
+    "heavySectionLabels": "P1 次级区块疑似使用 24px 及以上粗黑体",
+    "nakedActionLinks": "P1 功能入口使用裸下划线链接",
+    "repeatedNoteEntries": "P1 同屏有重复的记录入口",
+    "internalImageCaptions": "P1 画面包含生图调试文案",
+}
+
+
+def detail_warnings(value: dict, prefix: str = "") -> list[str]:
+    return [f"{prefix}{message}（{'、'.join(value[key])}）"
+            for key, message in DETAIL_WARNINGS.items() if value.get(key)]
+
+
+def run_diagnostics(client: CdpClient, package_bytes=None) -> dict:
+    value = evaluate_diagnostics(client)
+    warnings = detail_warnings(value)
+    if value["comparison"] or package_bytes is not None:
+        if not value["hasBatteryBrand"]:
+            warnings.append("对比页缺少 HalfCharge UI 电池品牌标志")
+        if package_bytes is not None:
+            value["packageBytes"] = package_bytes
+            if package_bytes > 6_000_000:
+                warnings.append(f"对比页 {package_bytes:,} 字节，超过 6 MB 告警线")
+            elif package_bytes > 4_000_000:
+                warnings.append(f"对比页 {package_bytes:,} 字节，超过 4 MB 交付目标")
+        if value["comparisonFrames"]:
+            frame_results = []
+            for name, frame_id, separate_process in comparison_frame_targets(client):
+                if name not in value["comparisonFrames"]:
+                    continue
+                if separate_process:
+                    session = client.call("Target.attachToTarget", {"targetId": frame_id, "flatten": True})["sessionId"]
+                    try:
+                        candidate = evaluate_diagnostics(client, session_id=session)
+                    finally:
+                        client.call("Target.detachFromTarget", {"sessionId": session})
+                else:
+                    context = client.call("Page.createIsolatedWorld", {"frameId": frame_id})["executionContextId"]
+                    candidate = evaluate_diagnostics(client, context_id=context)
+                if candidate["brokenImages"] or candidate["brokenBackgrounds"]:
+                    warnings.append(f"内嵌候选「{name}」存在破图")
+                if candidate["dimmedCore"]:
+                    warnings.append(f"内嵌候选「{name}」首屏主内容半透明")
+                warnings.extend(detail_warnings(candidate, f"内嵌候选「{name}」"))
+                frame_results.append({"id": name, **{
+                    key: candidate[key] for key in ("brokenImages", "brokenBackgrounds", "dimmedCore", *DETAIL_WARNINGS)
+                }})
+            value["candidateFrames"] = frame_results
+            if len(frame_results) < len(value["comparisonFrames"]):
+                warnings.append("部分可见候选框架未加载完成")
     if value.get("overflowX", 0) > 1:
         warnings.append(f"横向溢出 {value['overflowX']}px")
     if value.get("brokenImages", 0) > 0:
         warnings.append(f"未加载破图 {value['brokenImages']} 张")
+    if value["brokenBackgrounds"]:
+        warnings.append(f"未加载背景图 {value['brokenBackgrounds']} 张")
+    if value["dimmedCore"]:
+        names = "、".join(f"{item['element']} {item['opacity']:.2f}" for item in value["dimmedCore"])
+        warnings.append(f"首屏主内容透明度低于 0.9（{names}）")
     if value.get("externalArrowInPage", 0) > 0:
         warnings.append(f"页内动作疑似误用外链斜箭头 ↗（{value['externalArrowInPage']} 处）")
     if value.get("resizableTextareas", 0) > 0:
         warnings.append(f"存在未设 resize:none 的 textarea（{value['resizableTextareas']} 处，会露出表单拖拽角）")
-    if value.get("canvasSaturation", 0) > 22:
-        warnings.append(f"浅色主画布染色偏重（HSL 饱和度 {value['canvasSaturation']}%，建议退回纯白/中性浅灰或极淡纸白）")
     if value.get("bottomClippedAtEnd", 0) > 0:
         warnings.append(f"滚到底部仍有文字被吸底栏遮挡（{value['bottomClippedAtEnd']} 处，需增加主容器底部内边距）")
     if value.get("waistGapPx", 0) > 72:
         warnings.append(f"主内容与底栏间存在 {value['waistGapPx']}px 腰部断层空洞（严禁用 margin-top:auto 硬撑）")
     void_ratio = float(value.get("bottomVoidRatio", 0.0))
     void_limit = 0.11 if value.get("hasBottomBar") else 0.15
-    if void_ratio > void_limit:
+    if void_ratio > void_limit and not value["comparison"]:
         warnings.append(f"内容与底栏/屏底间空洞约 {round(void_ratio * 100)}%（>{round(void_limit * 100)}% 疑似腰部断层或留白松散）")
     value["warnings"] = warnings
     return value
@@ -519,6 +731,8 @@ def capture_target(
     wait_ms: int,
 ) -> dict:
     url = resolve_target_url(target)
+    local_file = Path(target).expanduser()
+    package_bytes = local_file.stat().st_size if local_file.is_file() and local_file.name.lower() == "compare.html" else None
     output_dir.mkdir(parents=True, exist_ok=True)
     port = pick_free_port()
     shots = []
@@ -565,7 +779,7 @@ def capture_target(
                     if wait_ms > 0:
                         time.sleep(wait_ms / 1000.0)
 
-                    diag = run_diagnostics(client)
+                    diag = run_diagnostics(client, package_bytes)
                     filename = f"{vp_name}-{theme}.png"
                     result = client.call(
                         "Page.captureScreenshot",
@@ -849,7 +1063,7 @@ def print_diagnostics_summary(manifest: dict) -> None:
             label = shot.get("name") or f"{shot['viewport']}-{shot['theme']}"
             print(f"[体检提醒] {label}：{'；'.join(warnings)}")
     if not any_warn:
-        print("[体检通过] 未发现横向溢出、破图、页内 ↗ 误用或 >15% 底部空洞")
+        print("[体检通过] 本次截图未触发自动体检告警")
 
 
 def main() -> None:

@@ -77,6 +77,12 @@
 
 截图来自各套候选页面，每个手机画面按 390 × 844 截取。四份可下载的 Demo 用当前打包器组装，各自保留原候选页面。初始数据、宿主、接手和修整情况有差异，这些图片适合看设计取舍，无法据此给模型排名。
 
+## v1.0.0 新增
+
+- **生图与离线图片压缩管线**。新增 `guides/media.md` 与 `tools/optimize_media.py`，内容/画册/品牌/生活类主角视觉优先调用宿主生图并自动缩放压图、去重与外链内联，确保多图离线对比页仍控制在 4 MB 以内。
+- **打破中性色安全区与反毛坯红线**。开放式三版探索要求至少 1 版采用与题材绑定的浓郁情绪主色并过 WCAG AA；明确禁用满屏 `<hr>`、笨重特粗黑体模块标、裸下划线链接、窄屏居中黑框弹窗及老旧大边框表单，统一升级为浮起胶囊栏、实体索引卡或按需书写面板。
+- **桌面端专属布局与半格电对比页升级**。`compare.html` 固定保留半格电电池 SVG 标志，支持并排/单张、手机 390px / 桌面宽屏切换及放大试用，桌面并排改为大卡网格不再压扁；新增桌面端反 PPT 空洞与反空箱拉伸规则及 `capture.py` 自动化体检。
+
 ## v0.3.0 新增
 
 - **单方向直做**。说「直接做」或「只做一版」，就把首页、详情、编辑、保存和返回走通，再重新打开核对记录。
@@ -97,6 +103,7 @@
 | [`halfcharge-ui/SKILL.md`](halfcharge-ui/SKILL.md) | Agent 的入口，负责从设计探索走到验收和实现 |
 | [`halfcharge-ui/guides/`](halfcharge-ui/guides/) | 品牌、质感、交互评审、存量改版和跨端实现指南 |
 | [`compare.py`](halfcharge-ui/tools/compare.py) | 读取 `ideas.json` 与候选 HTML，生成可离线操作的对比页 |
+| [`optimize_media.py`](halfcharge-ui/tools/optimize_media.py) | 自动缩放压缩与去重图片资源，将多图离线对比页控制在 4 MB 内 |
 | [`capture.py`](halfcharge-ui/tools/capture.py) | 调用本机 Chrome、Chromium 或 Edge，生成首屏、灰度、详情图和布局检查结果 |
 | [`colors.py`](halfcharge-ui/tools/colors.py) | 校验语义配色对比度并生成 CSS、TypeScript、SwiftUI 和 Jetpack Compose Tokens |
 | [`examples/duguang/`](examples/duguang/) | 读光的 Astra 候选源文件、清单、四套使用 Skill 的效果图和一套无 Skill 直出图 |

@@ -2,6 +2,14 @@
 
 在 `DESIGN.md` 写明代表场景、用户动作、需要立即反馈的状态以及选中方向的理由。记录布局和组件共识，并注明键盘、无障碍字号、错误与空态怎样处理。实现过程中始终对照同一组真实内容。
 
+## 单版 App 预览
+
+单方向 App 的离线 HTML 用 `tools/compare.py ideas.json app-preview.html` 打包。清单中的 `ideas` 只放一个完整 App，在同级加 `"screens": [{"id":"home","name":"首页"},{"id":"detail","name":"详情"},{"id":"editor","name":"编辑"}]`。每个实际界面填一个按钮名，默认方向和主流程由同一份 App HTML 提供。
+
+- App 监听窗口事件 `halfcharge:preview-screen`，用 `event.detail` 中的界面 ID 调用自己的导航。需要相关记录时使用已选记录或可操作的示例数据，沿用 App 自己的编辑与取消逻辑。
+- 首次渲染和每次导航完成后，App 发出 `window.dispatchEvent(new CustomEvent('halfcharge:screen-change', {detail: screenId}))`。外层收到首个有效界面 ID 后启用按钮，随后用它同步所选状态。
+- 外层显示 HalfCharge UI、项目名、手机 390px、桌面宽屏和具名界面按钮。界面与视口切换都使用同一个 App 实例。三版选型继续用原有多候选清单。
+
 ## 完整跨端 Design Tokens
 
 在项目里建立 `tokens.json`，必填 `light` 颜色；**`dark` 为可选项**，仅当用户明确选用深色模式时成对补充；可按需补充 `spacing`、`radius`、`typography`、`motion`。

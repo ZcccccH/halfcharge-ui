@@ -7,7 +7,7 @@
 <style>
 :root {
   color-scheme: light;
-  --canvas: #eeede8;
+  --canvas: #f1eee6;
   --surface: #ffffff;
   --ink: #141416;
   --muted: #5c5c63;
@@ -33,21 +33,20 @@ header {
   gap: 16px 24px;
   padding-bottom: 20px;
   margin-bottom: 26px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ink);
 }
-.title-group { display: grid; gap: 6px; }
+.title-group { display: grid; gap: 12px; }
 .brand {
   margin: 0;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  color: var(--ink);
 }
-.brand-mark { display: block; flex: none; color: var(--ink); }
+.brand-mark { display: block; flex: none; width: 28px; height: auto; color: var(--ink); }
 h1 {
   margin: 0;
   font-size: clamp(26px, 3vw, 36px);
@@ -69,6 +68,7 @@ h2, p { margin: 0; }
   background: rgba(20, 20, 22, 0.06);
   gap: 2px;
 }
+.segment[hidden] { display: none; }
 .segment button {
   border: 0;
   background: transparent;
@@ -111,6 +111,7 @@ h2, p { margin: 0; }
   border-color: var(--accent);
 }
 #choice a[hidden], #copy-choice[hidden] { display: none; }
+#manual-choice { width: min(100%, 320px); font: inherit; padding: 6px; color: var(--ink); }
 #tabs {
   display: none;
   gap: 8px;
@@ -124,32 +125,42 @@ h2, p { margin: 0; }
 }
 .ideas {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 390px));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   justify-content: space-between;
   column-gap: 22px;
   row-gap: 14px;
 }
-body[data-mode="desktop"] #tabs {
+body[data-layout="single"] #tabs {
   display: flex;
   max-width: 640px;
 }
-body[data-mode="desktop"] .ideas {
+body[data-layout="single"] .ideas {
   display: block;
 }
-body[data-mode="desktop"] .idea:not(.is-active) {
+body[data-layout="single"] .idea:not(.is-active) {
   display: none;
 }
 .idea {
   display: grid;
   grid-row: span 2;
   grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
-body[data-mode="desktop"] .idea {
+body[data-layout="single"] .idea {
   display: grid;
   grid-template-rows: auto auto;
   gap: 14px;
 }
+body[data-preview="app"] #choice { display: none; }
+body[data-preview="app"] #tabs {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: none;
+  justify-content: center;
+}
+body[data-preview="app"] #tabs button { flex: 0 0 auto; min-height: 44px; }
+body[data-preview="app"] .ideas { display: block; }
 .info {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -189,6 +200,7 @@ button[aria-pressed="true"] {
 }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .stage {
+  min-width: 0;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -196,6 +208,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-o
 .frame-wrap {
   width: 390px;
   max-width: 100%;
+  min-width: 0;
+  contain: inline-size;
   height: 844px;
   border-radius: 30px;
   overflow: hidden;
@@ -208,8 +222,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-o
 }
 body[data-mode="desktop"] .frame-wrap {
   width: 100%;
-  height: min(78dvh, 800px);
+  height: min(76dvh, 900px);
   border-radius: 18px;
+}
+body[data-mode="desktop"][data-layout="split"] .frame-wrap {
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
+body[data-mode="desktop"][data-layout="split"] .frame-wrap iframe {
+  width: 1440px;
+  height: 900px;
+  transform: scale(var(--desktop-preview-scale, 1));
+  transform-origin: top left;
 }
 iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; }
 dialog {
@@ -223,7 +247,7 @@ dialog {
   max-height: 94dvh;
   overflow: hidden;
 }
-body[data-mode="desktop"] dialog { width: min(calc(100% - 32px), 1180px); }
+body[data-mode="desktop"] dialog { width: min(calc(100% - 20px), 1460px); }
 dialog::backdrop { background: rgba(20, 20, 22, 0.44); backdrop-filter: blur(6px); }
 .dialog-bar {
   display: flex;
@@ -236,20 +260,21 @@ dialog::backdrop { background: rgba(20, 20, 22, 0.44); backdrop-filter: blur(6px
 .dialog-bar h2 { font-size: 15px; font-weight: 650; }
 .dialog-body {
   background: var(--canvas);
-  padding: 16px;
-  display: flex;
-  justify-content: center;
+  padding: 8px;
+  overflow: auto;
+  max-height: calc(94dvh - 56px);
 }
 .dialog-body iframe {
   width: 390px;
   max-width: 100%;
-  height: min(80dvh, 844px);
+  height: 844px;
+  margin-inline: auto;
   border-radius: 28px;
   box-shadow: var(--shadow-device);
 }
 body[data-mode="desktop"] .dialog-body iframe {
-  width: 100%;
-  height: min(80dvh, 820px);
+  width: min(1440px, 100%);
+  height: 900px;
   border-radius: 14px;
 }
 @media (max-width: 1240px) {
@@ -259,10 +284,38 @@ body[data-mode="desktop"] .dialog-body iframe {
   }
 }
 @media (max-width: 980px) {
-  #tabs { display: flex; }
-  .ideas { display: block; }
-  .idea { display: grid; grid-template-rows: auto auto; gap: 12px; }
-  .idea:not(.is-active) { display: none; }
+  body[data-layout="split"] .ideas {
+    grid-template-columns: repeat(3, minmax(310px, 1fr));
+    overflow-x: auto;
+    padding: 2px 2px 30px;
+  }
+}
+body[data-mode="desktop"][data-layout="split"] main { max-width: 1600px; }
+body[data-mode="desktop"][data-layout="split"] .ideas {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 22px;
+}
+@media (min-width: 1200px) {
+  body[data-mode="desktop"][data-layout="split"] .ideas {
+    --desktop-column-gap: 22px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--desktop-column-gap);
+  }
+  body[data-mode="desktop"][data-layout="split"] .idea:last-child:nth-child(odd):not(:first-child) {
+    grid-column: 1 / -1;
+    width: calc((100% - var(--desktop-column-gap)) / 2);
+    justify-self: center;
+  }
+}
+@media (max-width: 700px) {
+  body[data-mode="desktop"] .dialog-body iframe {
+    width: 100%;
+    height: min(900px, calc(94dvh - 72px));
+  }
+}
+@media (max-width: 580px) {
+  .dialog-bar { flex-wrap: wrap; }
+  .dialog-body { max-height: calc(94dvh - 94px); }
 }
 @media (max-width: 520px) {
   main { padding: 16px 12px 32px; }
@@ -270,7 +323,7 @@ body[data-mode="desktop"] .dialog-body iframe {
 }
 </style>
 </head>
-<body data-mode="mobile">
+<body data-mode="mobile" data-layout="split">
 <main>
 <header>
   <div class="title-group">
@@ -278,14 +331,19 @@ body[data-mode="desktop"] .dialog-body iframe {
     <h1 id="project"></h1>
   </div>
   <div class="toolbar">
+    <div id="layout-switch" class="segment" role="group" aria-label="查看方式">
+      <button type="button" data-layout-btn="split" aria-pressed="true">并排</button>
+      <button type="button" data-layout-btn="single" aria-pressed="false">单张</button>
+    </div>
     <div class="segment" role="group" aria-label="预览比例">
       <button type="button" data-mode-btn="mobile" aria-pressed="true">手机 390px</button>
       <button type="button" data-mode-btn="desktop" aria-pressed="false">桌面宽屏</button>
     </div>
     <div id="choice">
-      <p id="status" role="status">三版并排实测 · 点击「选这版」定稿</p>
+      <p id="status" role="status">点击「选这版」定稿</p>
       <button type="button" id="copy-choice" hidden>复制选择</button>
       <a id="download" download="halfcharge-choice.json" hidden>下载 JSON</a>
+      <input id="manual-choice" aria-label="手动复制选择" readonly hidden>
     </div>
   </div>
 </header>
@@ -295,7 +353,7 @@ body[data-mode="desktop"] .dialog-body iframe {
 <dialog id="preview" aria-labelledby="preview-name">
   <div class="dialog-bar">
     <h2 id="preview-name"></h2>
-    <button type="button" id="close-preview">关闭</button>
+    <div class="actions"><button type="button" id="pick-preview">选这版</button><button type="button" id="close-preview">返回对比</button></div>
   </div>
   <div class="dialog-body" id="dialog-body"></div>
 </dialog>
@@ -308,6 +366,7 @@ const dialog = document.querySelector('#preview');
 const dialogBody = document.querySelector('#dialog-body');
 const copyBtn = document.querySelector('#copy-choice');
 const download = document.querySelector('#download');
+const manualChoice = document.querySelector('#manual-choice');
 let choiceUrl;
 let selectedChoice = null;
 let previewIdea = null;
@@ -315,6 +374,33 @@ const frameSources = new WeakMap();
 const inlineFrames = new Map();
 const ideaStores = new Map();
 const storageMessage = 'halfcharge:local-storage';
+const shellKey = 'halfcharge:shell:' + JSON.stringify([location.pathname, data.title]);
+const shellState = {};
+try { Object.assign(shellState, JSON.parse(localStorage.getItem(shellKey)) || {}); } catch {}
+function remember(key, value) {
+  shellState[key] = value;
+  try { localStorage.setItem(shellKey, JSON.stringify(shellState)); } catch {}
+}
+
+const previewObserver = new ResizeObserver(entries => {
+  for (const {target, contentRect} of entries) {
+    if (!contentRect.width) continue;
+    const scale = Math.min(1, contentRect.width / 1440);
+    target.style.setProperty('--desktop-preview-scale', scale);
+  }
+});
+
+
+// Keep preview controls outside the app, with one live app instance.
+function installScreenNavigation() {
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.type !== 'halfcharge:preview-screen') return;
+    window.dispatchEvent(new CustomEvent('halfcharge:preview-screen', {detail: event.data.id}));
+  });
+  window.addEventListener('halfcharge:screen-change', event => {
+    parent.postMessage({type: 'halfcharge:screen-change', id: event.detail}, '*');
+  });
+}
 
 function storageKey(idea) {
   return 'halfcharge:' + JSON.stringify([location.pathname, data.title, idea.id]);
@@ -403,6 +489,7 @@ function node(tag, text, className) {
 function frame(idea) {
   const element = node('iframe');
   element.title = idea.name;
+  element.name = idea.id;
   element.setAttribute('sandbox', 'allow-scripts allow-forms');
   return element;
 }
@@ -412,12 +499,14 @@ function mountFrame(element, idea, enlarged = false) {
   frameSources.set(element.contentWindow, { idea, enlarged, revision: store.revision });
   // A saved note can contain markup. Keep it inside the bootstrap script's data.
   const args = JSON.stringify([[...store.entries], storageMessage]).replace(/</g, '\\u003c');
-  const bootstrap = '<script>(' + installCandidateStorage.toString() + ')(...' + args + ')<\/script>';
+  const screenNavigation = data.screens ? '(' + installScreenNavigation.toString() + ')();' : '';
+  const bootstrap = '<script>(' + installCandidateStorage.toString() + ')(...' + args + ');' + screenNavigation + '<\/script>';
   const header = /<head(?:\s[^>]*)?>/i;
-  if (header.test(idea.html)) {
-    element.srcdoc = idea.html.replace(header, tag => tag + bootstrap);
+  const html = idea.html.replace(/halfcharge-media:([a-f0-9]{64})/g, (ref, id) => data.media?.[id] || ref);
+  if (header.test(html)) {
+    element.srcdoc = html.replace(header, tag => tag + bootstrap);
   } else {
-    element.srcdoc = idea.html.replace(/^(?:<!doctype[^>]*>)?/i, tag => tag + bootstrap);
+    element.srcdoc = html.replace(/^(?:<!doctype[^>]*>)?/i, tag => tag + bootstrap);
   }
 }
 
@@ -427,15 +516,26 @@ function refreshInline(idea) {
   if (source.revision !== storeFor(idea).revision) mountFrame(element, idea);
 }
 
-function setMode(mode) {
+function setLayout(layout, save = false) {
+  const normalized = layout === 'single' ? 'single' : 'split';
+  document.body.dataset.layout = normalized;
+  for (const btn of document.querySelectorAll('[data-layout-btn]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.layoutBtn === normalized));
+  }
+  if (save) remember('layout', normalized);
+}
+
+function setMode(mode, save = false) {
   const normalized = mode === 'desktop' ? 'desktop' : 'mobile';
   document.body.dataset.mode = normalized;
+  if (save) remember('mode', normalized);
   for (const btn of document.querySelectorAll('[data-mode-btn]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.modeBtn === normalized));
   }
 }
 
 function activateTab(id) {
+  remember('active', id);
   for (const card of ideaList.querySelectorAll('.idea')) {
     card.classList.toggle('is-active', card.dataset.cardId === id);
   }
@@ -445,6 +545,7 @@ function activateTab(id) {
 }
 
 function select(idea) {
+  remember('chosen', idea.id);
   for (const card of ideaList.querySelectorAll('.idea')) {
     card.classList.toggle('is-chosen', card.dataset.cardId === idea.id);
   }
@@ -461,6 +562,7 @@ function select(idea) {
   download.href = choiceUrl;
   download.hidden = false;
   copyBtn.textContent = '复制选择';
+  manualChoice.hidden = true;
   copyBtn.hidden = false;
 }
 
@@ -476,9 +578,18 @@ async function copySelection() {
     area.style.opacity = '0';
     document.body.append(area);
     area.select();
-    document.execCommand('copy');
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
     area.remove();
+    if (!copied) {
+      manualChoice.value = text;
+      manualChoice.hidden = false;
+      manualChoice.focus();
+      manualChoice.select();
+      return;
+    }
   }
+  manualChoice.hidden = true;
   copyBtn.textContent = '已复制';
   setTimeout(() => { copyBtn.textContent = '复制选择'; }, 1600);
 }
@@ -486,13 +597,53 @@ copyBtn.addEventListener('click', copySelection);
 
 document.querySelector('#project').textContent = data.title;
 document.title = data.title + ' · HalfCharge UI';
-setMode(data.viewport || 'mobile');
-
-for (const btn of document.querySelectorAll('[data-mode-btn]')) {
-  btn.addEventListener('click', () => setMode(btn.dataset.modeBtn));
+setMode(shellState.mode || data.viewport || 'mobile');
+setLayout(data.screens ? 'single' : shellState.layout || (matchMedia('(max-width: 700px)').matches ? 'single' : 'split'));
+for (const btn of document.querySelectorAll('[data-layout-btn]')) {
+  btn.addEventListener('click', () => setLayout(btn.dataset.layoutBtn, true));
 }
 
-data.ideas.forEach((idea, index) => {
+for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+  btn.addEventListener('click', () => setMode(btn.dataset.modeBtn, true));
+}
+
+function renderAppPreview(idea, screens) {
+  document.body.dataset.preview = 'app';
+  document.querySelector('#layout-switch').hidden = true;
+  tabs.setAttribute('aria-label', '切换 App 界面');
+  ideaList.setAttribute('aria-label', 'App 预览');
+  const stage = node('div', '', 'stage');
+  const wrap = node('div', '', 'frame-wrap');
+  const embedded = frame(idea);
+  wrap.append(embedded);
+  stage.append(wrap);
+  ideaList.append(stage);
+
+  const buttons = new Map();
+  for (const screen of screens) {
+    const button = node('button', screen.name);
+    button.type = 'button';
+    button.disabled = true;
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      embedded.contentWindow.postMessage({type: 'halfcharge:preview-screen', id: screen.id}, '*');
+    });
+    buttons.set(screen.id, button);
+    tabs.append(button);
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== embedded.contentWindow || event.data?.type !== 'halfcharge:screen-change') return;
+    const current = event.data.id;
+    if (!buttons.has(current)) return;
+    for (const [id, button] of buttons) {
+      button.disabled = false;
+      button.setAttribute('aria-pressed', String(id === current));
+    }
+  });
+  mountFrame(embedded, idea);
+}
+
+function renderCandidate(idea, index) {
   const tab = node('button', idea.name);
   tab.type = 'button';
   tab.dataset.tabId = idea.id;
@@ -505,7 +656,7 @@ data.ideas.forEach((idea, index) => {
   const info = node('div', '', 'info');
   const meta = node('div', '', 'meta');
   const actions = node('div', '', 'actions');
-  const open = node('button', '放大');
+  const open = node('button', '放大试用');
   open.type = 'button';
   const choose = node('button', '选这版');
   choose.type = 'button';
@@ -513,10 +664,10 @@ data.ideas.forEach((idea, index) => {
   choose.setAttribute('aria-pressed', 'false');
   choose.setAttribute('aria-label', '选择' + idea.name);
   open.addEventListener('click', () => {
-    if (previewIdea) refreshInline(previewIdea);
     previewIdea = idea;
     document.querySelector('#preview-name').textContent = idea.name;
     const enlarged = frame(idea);
+    enlarged.name = idea.id + '-preview';
     dialogBody.replaceChildren(enlarged);
     mountFrame(enlarged, idea, true);
     dialog.showModal();
@@ -536,9 +687,23 @@ data.ideas.forEach((idea, index) => {
   article.append(info, stage);
   ideaList.append(article);
   inlineFrames.set(idea.id, embedded);
+  previewObserver.observe(wrap);
   mountFrame(embedded, idea);
-});
+}
 
+if (data.screens) {
+  renderAppPreview(data.ideas[0], data.screens);
+} else {
+  data.ideas.forEach(renderCandidate);
+  activateTab(data.ideas.find(idea => idea.id === shellState.active)?.id || data.ideas[0].id);
+  const chosen = data.ideas.find(idea => idea.id === shellState.chosen);
+  if (chosen) select(chosen);
+}
+
+document.querySelector('#pick-preview').addEventListener('click', () => {
+  if (previewIdea) select(previewIdea);
+  dialog.close();
+});
 document.querySelector('#close-preview').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
